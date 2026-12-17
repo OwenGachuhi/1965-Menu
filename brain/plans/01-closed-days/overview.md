@@ -44,6 +44,7 @@ Fix: `menu.json` says which days of the week the cafeteria opens and which dates
 
 **Backward compatibility**
 - If `open_days` is missing or not an array, it defaults to all seven days, which is today's behavior. A `menu.json` without the new fields behaves exactly as it does now.
+- If `open_days` is an array but ends up empty (`[]`, or only unknown codes like `["xyz"]`), it is treated as a mistake and falls back to Mon–Fri (`FALLBACK_OPEN_DAYS`), the cafeteria's real schedule. Decided by the user on 2026-12-16: an empty list must not mark the cafeteria closed every day. The two defaults differ on purpose: "missing" means an old file (keep today's behavior), "empty" means a broken edit (use the real schedule).
 - If `closures` is missing, it defaults to `[]`. A closure without a valid `start` date is dropped during normalization. A malformed `end`, or an `end` before `start`, is treated as a single day. Normalization never throws.
 - `schema_version` stays `1`: the change only adds optional fields. An older cached `app.js` that reads a new `menu.json` ignores the new keys and keeps its time-only behavior. Its dashboard also keeps them on publish (`normalizeMenu` merges unknown `hours` keys with `Object.assign` and `buildOutput` deep-copies), so an old tab cannot wipe the closures.
 - Because normalization fills the defaults before `state.published` is taken, a file without the new fields does not show as "unpublished changes" on load. Publishing it from the new dashboard writes `open_days` with all seven days, which is the same behavior made explicit.
