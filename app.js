@@ -284,14 +284,34 @@
   // ---------------------------------------------------------------------------
   // Time-of-day status
   // ---------------------------------------------------------------------------
-  const nowMinutes = (now = new Date()) => now.getHours() * 60 + now.getMinutes();
+  // The page clock. `?now=YYYY-MM-DDTHH:MM` (local time) previews another date
+  // and time; the preview clock keeps running from there, so rollovers still happen.
+  let clockOffsetMs = 0;
+  const pageNow = () => new Date(Date.now() + clockOffsetMs);
+
+  function initClock() {
+    const param = new URLSearchParams(location.search).get('now');
+    if (!param) return;
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(param);
+    const [y, mo, d, hh, mm] = m ? m.slice(1).map(Number) : [];
+    const date = m ? new Date(y, mo - 1, d, hh, mm) : null;
+    const valid = date && date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d
+      && date.getHours() === hh && date.getMinutes() === mm;
+    if (!valid) {
+      console.warn(`Ignoring ?now=${param}: expected a local date and time like 2026-12-25T12:00.`);
+      return;
+    }
+    clockOffsetMs = date.getTime() - Date.now();
+  }
+
+  const nowMinutes = (now = pageNow()) => now.getHours() * 60 + now.getMinutes();
   const inWindow = (minutes, start, end) => minutes >= toMinutes(start) && minutes < toMinutes(end);
 
   // Main stations run from the start of breakfast to the end of lunch.
   const mainServing = (m = nowMinutes()) => inWindow(m, state.menu.hours.breakfast_start, state.menu.hours.lunch_end);
   const espressoServing = (m = nowMinutes()) => inWindow(m, state.menu.hours.espresso_open, state.menu.hours.espresso_close);
 
-  function getStatus(now = new Date()) {
+  function getStatus(now = pageNow()) {
     const m = nowMinutes(now);
     if (mainServing(m)) return 'open';
     if (m >= toMinutes(state.menu.hours.lunch_end) && espressoServing(m)) return 'afternoon';
@@ -351,8 +371,14 @@
   function updateStatusTime() {
     const el = $('#status-time');
     if (el) {
-      const t = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      el.textContent = `As of ${t} (your local time)`;
+      const now = pageNow();
+      if (clockOffsetMs) {
+        const t = now.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        el.textContent = `As of ${t} (preview)`;
+      } else {
+        const t = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        el.textContent = `As of ${t} (your local time)`;
+      }
     }
   }
 
@@ -1900,6 +1926,7 @@
   }
 
   async function init() {
+    initClock();
     bindEvents();
     initGitHubSettings();
     refreshIcons();
