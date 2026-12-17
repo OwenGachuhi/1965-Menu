@@ -46,7 +46,7 @@ Fix: `menu.json` says which days of the week the cafeteria opens and which dates
 - If `open_days` is missing or not an array, it defaults to all seven days, which is today's behavior. A `menu.json` without the new fields behaves exactly as it does now.
 - If `closures` is missing, it defaults to `[]`. A closure without a valid `start` date is dropped during normalization. A malformed `end`, or an `end` before `start`, is treated as a single day. Normalization never throws.
 - `schema_version` stays `1`: the change only adds optional fields. An older cached `app.js` that reads a new `menu.json` ignores the new keys and keeps its time-only behavior.
-- The shipped `menu.json` sets `open_days` to Mon–Fri and `closures` to `[]`. **Before merging, a human must confirm the real weekend schedule** (does the cafeteria open on Saturday or Sunday?) and the dates of the coming break. Agents must not invent holiday dates.
+- The shipped `menu.json` sets `open_days` to Mon–Fri (the user confirmed on 2026-12-16 that the cafeteria is closed on weekends) and `closures` to `[]`. Holiday and break dates are not known yet: the manager adds them in the dashboard. Agents must not invent holiday dates.
 
 ## Constraints and alternatives
 

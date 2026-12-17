@@ -12,7 +12,7 @@ Back to [[plans/01-closed-days/overview]]
   - `open_days`: if it is an array, lowercase the codes, keep only the seven known codes, remove duplicates, and sort them Monday to Sunday. If it is missing or not an array, use all seven days. An array that is present but empty stays empty: the dashboard validation (phase 6) stops a manager from publishing that.
   - `closures`: keep entries whose `start` is a real calendar date (`YYYY-MM-DD` and round-trips through `Date`). Clear an `end` that is invalid or before `start`. Trim `label` and default it to `''`. Sort by `start`.
 - Add small date helpers next to `toMinutes`: `isIsoDate(str)`, and `localDateKey(date)`, which returns `YYYY-MM-DD` built from local `getFullYear/getMonth/getDate`. **Do not use `toISOString()`**: it returns the UTC date, which is off by one day in the evening in US time zones.
-- `menu.json`: add `"open_days": ["mon","tue","wed","thu","fri"]` and `"closures": []` to `hours`. Flag it in the PR so a human confirms the weekend schedule before merging.
+- `menu.json`: add `"open_days": ["mon","tue","wed","thu","fri"]` and `"closures": []` to `hours`. Mon–Fri is confirmed (closed on weekends). Leave `closures` empty: no real holiday dates are known yet.
 - `buildOutput`: write `open_days` and `closures` in their normalized form, so a publish never brings back bad entries.
 
 ## Data structures
