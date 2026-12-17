@@ -129,8 +129,9 @@
     `<i data-lucide="${esc(name)}" aria-hidden="true" class="${esc(extra)}"></i>`;
 
   function refreshIcons() {
-    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-      window.lucide.createIcons();
+    const lucide = /** @type {any} */ (window).lucide; // loaded from CDN in index.html
+    if (lucide && typeof lucide.createIcons === 'function') {
+      lucide.createIcons();
     }
   }
 
@@ -495,8 +496,8 @@
       </section>`;
   }
 
-  function stationHeader(station, status) {
-    const serving = isStationServing(station, status);
+  function stationHeader(station) {
+    const serving = isStationServing(station);
     return `
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -964,7 +965,7 @@
       </section>`;
   }
 
-  function renderAllStations(status) {
+  function renderAllStations() {
     return `
       ${renderAnnouncements()}
       <p class="text-sm text-slate-600">The full menu for every station. Pick a station tab above for details${state.menu.stations.some((s) => s.builder) ? ' and the calorie calculators' : ''}.</p>
@@ -972,7 +973,7 @@
         ${state.menu.stations
           .map((st) => `
             <article class="rounded-2xl border border-slate-200 bg-white/60 p-4 sm:p-6">
-              ${stationHeader(st, status)}
+              ${stationHeader(st)}
               ${weightBanner(st)}
               ${st.sections.map((sec) => sectionCards(sec, st)).join('')}
               ${st.builder
@@ -986,11 +987,11 @@
       </div>`;
   }
 
-  function renderStation(station, status) {
+  function renderStation(station) {
     const plainSections = station.builder ? station.sections.filter((s) => !s.builder) : station.sections;
     return `
       <article>
-        ${stationHeader(station, status)}
+        ${stationHeader(station)}
         ${weightBanner(station)}
         ${station.builder && builderSections(station).length ? builderPanel(station) : ''}
         ${plainSections.map((sec) => sectionCards(sec, station)).join('')}
@@ -999,11 +1000,10 @@
 
   function renderView() {
     pruneSelections();
-    const status = getStatus();
     const station = state.menu.stations.find((s) => s.id === state.activeTab);
     pruneCart();
     applyTheme(station ? station.theme : DEFAULT_THEME);
-    $('#app').innerHTML = station ? renderStation(station, status) : renderAllStations(status);
+    $('#app').innerHTML = station ? renderStation(station) : renderAllStations();
     renderCartBar();
   }
 
