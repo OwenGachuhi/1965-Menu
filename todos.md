@@ -4,7 +4,7 @@
 
 ## Inbox
 
-1. [ ] Handle weekends and closed days: the Open Now badge and serving status only check the time of day, so add open days of the week plus manager-set closed dates (holidays, breaks) to menu.json hours and show "Closed today" #hours ~medium
+1. [x] Handle weekends and closed days: the Open Now badge and serving status only check the time of day, so add open days of the week plus manager-set closed dates (holidays, breaks) to menu.json hours and show "Closed today" #hours ~medium
 2. [ ] Add dietary filter chips (Vegetarian, Gluten-Free, Halal) that show only items carrying that tag, across All Stations and each station tab #feature ~small
 3. [ ] Show a "Menu last updated" note on the page from the last_updated field in menu.json #feature ~small
 4. [ ] Add a search box that filters menu items by name or description across all stations #feature ~small
