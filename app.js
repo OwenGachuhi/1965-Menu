@@ -425,13 +425,16 @@
     const status = getStatus(now);
     const s = STATUS[status];
     const meal = currentMeal(now);
+    const day = dayStatus(now, h);
+    // A closure's label (e.g. "Winter Break") replaces "Viewing Menu" so students see why.
+    const label = !day.open && day.label ? `Closed Today • ${day.label}` : s.label;
     state.lastStatus = timeKey(now);
     $('#status-banner').innerHTML = `
       <h2 id="hours-heading" class="sr-only">Operating hours and live status</h2>
       <div class="flex flex-wrap items-center gap-3">
         <span id="status-badge" role="status"
               class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold shadow ${s.classes}">
-          ${icon(s.icon)} ${esc(s.label)}
+          ${icon(s.icon)} ${esc(label)}
         </span>
         <span id="status-time" class="text-sm text-header-muted"></span>
       </div>
@@ -598,7 +601,9 @@
   }
 
   function stationHeader(station) {
-    const serving = isStationServing(station);
+    const now = pageNow();
+    const serving = isStationServing(station, now);
+    const offLabel = openToday(now) ? 'Not serving right now' : 'Closed today';
     return `
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -610,7 +615,7 @@
         </div>
         <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${serving ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700'}">
           <span class="h-2 w-2 rounded-full ${serving ? 'bg-emerald-600' : 'bg-slate-500'}" aria-hidden="true"></span>
-          ${serving ? 'Serving now' : 'Not serving right now'}
+          ${serving ? 'Serving now' : offLabel}
         </span>
       </div>
       ${station.note ? `<p class="mt-3 flex gap-2 rounded-lg bg-sky-50 p-3 text-sm text-sky-950">${icon('info', 'mt-0.5 shrink-0')}<span>${esc(station.note)}</span></p>` : ''}`;
