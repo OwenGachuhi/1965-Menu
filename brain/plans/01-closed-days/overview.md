@@ -83,14 +83,14 @@ Dashboard editor: **yes, it is needed.** Managers are not technical (the README 
 
 ## Phases
 
-- [ ] [[plans/01-closed-days/phase-1-clock]]: one page clock with a `?now=` override (verification scaffold)
-- [ ] [[plans/01-closed-days/phase-2-schema]]: normalize `open_days` and `closures`, and set the `menu.json` defaults
-- [ ] [[plans/01-closed-days/phase-3-day-status]]: pure day-status function, wired into `getStatus`, the serving helpers and `timeKey`
-- [ ] [[plans/01-closed-days/phase-4-closed-ui]]: "Closed today" badge, reason, schedule cards and station pills
-- [ ] [[plans/01-closed-days/phase-5-reopens]]: "Reopens {day}" line
-- [ ] [[plans/01-closed-days/phase-6-open-days-editor]]: dashboard weekday checkboxes and validation
-- [ ] [[plans/01-closed-days/phase-7-closures-editor]]: dashboard closures list and validation
-- [ ] [[plans/01-closed-days/phase-8-docs]]: README updates
+- [x] [[plans/01-closed-days/phase-1-clock]]: one page clock with a `?now=` override (verification scaffold)
+- [x] [[plans/01-closed-days/phase-2-schema]]: normalize `open_days` and `closures`, and set the `menu.json` defaults
+- [x] [[plans/01-closed-days/phase-3-day-status]]: pure day-status function, wired into `getStatus`, the serving helpers and `timeKey`
+- [x] [[plans/01-closed-days/phase-4-closed-ui]]: "Closed today" badge, reason, schedule cards and station pills
+- [x] [[plans/01-closed-days/phase-5-reopens]]: "Reopens {day}" line
+- [x] [[plans/01-closed-days/phase-6-open-days-editor]]: dashboard weekday checkboxes and validation
+- [x] [[plans/01-closed-days/phase-7-closures-editor]]: dashboard closures list and validation
+- [x] [[plans/01-closed-days/phase-8-docs]]: README updates
 
 Phases 1–4 fix the bug and can ship on their own: the manager can edit `menu.json` on GitHub in the meantime. Phases 5–8 each add something on top.
 
