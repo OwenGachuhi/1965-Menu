@@ -38,6 +38,11 @@
       classes: 'bg-red-700 text-white ring-2 ring-red-300/60',
       icon: 'clock',
     },
+    closed_today: {
+      label: 'Closed Today • Viewing Menu',
+      classes: 'bg-red-700 text-white ring-2 ring-red-300/60',
+      icon: 'calendar-x',
+    },
   };
 
   // Station color themes. Each palette lists Tailwind shades 50…950 as "R G B"
@@ -347,35 +352,61 @@
     clockOffsetMs = date.getTime() - Date.now();
   }
 
-  const nowMinutes = (now = pageNow()) => now.getHours() * 60 + now.getMinutes();
+  // Is the cafeteria open at all on this calendar day? Pure: takes the hours
+  // explicitly. It also runs on un-normalized hours while a manager is typing,
+  // so it skips closures without a valid start and treats a bad end as one day.
+  function dayStatus(date, hours) {
+    const key = localDateKey(date);
+    const closures = Array.isArray(hours && hours.closures) ? hours.closures : [];
+    for (const c of closures) {
+      if (!c || !isIsoDate(c.start)) continue;
+      if (c.start <= key && key <= closureEnd(c)) {
+        return { open: false, reason: 'closure', label: String(c.label ?? '').trim() };
+      }
+    }
+    if (!openDaysOf(hours).includes(WEEKDAYS[date.getDay()])) return { open: false, reason: 'weekday' };
+    return { open: true };
+  }
+
+  const openToday = (now) => dayStatus(now, state.menu.hours).open;
+  const nowMinutes = (now) => now.getHours() * 60 + now.getMinutes();
   const inWindow = (minutes, start, end) => minutes >= toMinutes(start) && minutes < toMinutes(end);
 
+  // Every helper takes the same `now`, so badge, cards and pills always agree.
   // Main stations run from the start of breakfast to the end of lunch.
-  const mainServing = (m = nowMinutes()) => inWindow(m, state.menu.hours.breakfast_start, state.menu.hours.lunch_end);
-  const espressoServing = (m = nowMinutes()) => inWindow(m, state.menu.hours.espresso_open, state.menu.hours.espresso_close);
+  const mainServing = (now = pageNow()) =>
+    openToday(now) && inWindow(nowMinutes(now), state.menu.hours.breakfast_start, state.menu.hours.lunch_end);
+  const espressoServing = (now = pageNow()) =>
+    openToday(now) && inWindow(nowMinutes(now), state.menu.hours.espresso_open, state.menu.hours.espresso_close);
 
   function getStatus(now = pageNow()) {
-    const m = nowMinutes(now);
-    if (mainServing(m)) return 'open';
-    if (m >= toMinutes(state.menu.hours.lunch_end) && espressoServing(m)) return 'afternoon';
+    if (!openToday(now)) return 'closed_today';
+    if (mainServing(now)) return 'open';
+    if (nowMinutes(now) >= toMinutes(state.menu.hours.lunch_end) && espressoServing(now)) return 'afternoon';
     return 'closed';
   }
 
-  function currentMeal(m = nowMinutes()) {
+  function currentMeal(now = pageNow()) {
+    if (!openToday(now)) return null;
     const h = state.menu.hours;
+    const m = nowMinutes(now);
     if (inWindow(m, h.breakfast_start, h.breakfast_end)) return 'breakfast';
     if (inWindow(m, h.lunch_start, h.lunch_end)) return 'lunch';
     return null;
   }
 
-  function isStationServing(station) {
-    if (station.hours_group === 'espresso') return espressoServing();
-    if (station.hours_group === 'lunch') return inWindow(nowMinutes(), state.menu.hours.lunch_start, state.menu.hours.lunch_end);
-    return mainServing();
+  function isStationServing(station, now = pageNow()) {
+    if (station.hours_group === 'espresso') return espressoServing(now);
+    if (station.hours_group === 'lunch') {
+      return openToday(now) && inWindow(nowMinutes(now), state.menu.hours.lunch_start, state.menu.hours.lunch_end);
+    }
+    return mainServing(now);
   }
 
-  // Changes whenever anything time-dependent on the page should re-render.
-  const timeKey = () => `${getStatus()}|${currentMeal()}|${espressoServing()}`;
+  // Changes whenever anything time-dependent on the page should re-render,
+  // including midnight (Friday night into a closed Saturday).
+  const timeKey = (now = pageNow()) =>
+    `${localDateKey(now)}|${getStatus(now)}|${currentMeal(now)}|${espressoServing(now)}`;
 
   function scheduleCard(label, start, end, isNow) {
     return `
@@ -390,10 +421,11 @@
 
   function renderStatusBanner() {
     const h = state.menu.hours;
-    const status = getStatus();
+    const now = pageNow();
+    const status = getStatus(now);
     const s = STATUS[status];
-    const meal = currentMeal();
-    state.lastStatus = timeKey();
+    const meal = currentMeal(now);
+    state.lastStatus = timeKey(now);
     $('#status-banner').innerHTML = `
       <h2 id="hours-heading" class="sr-only">Operating hours and live status</h2>
       <div class="flex flex-wrap items-center gap-3">
@@ -406,7 +438,7 @@
       <dl class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         ${scheduleCard('Breakfast', h.breakfast_start, h.breakfast_end, meal === 'breakfast')}
         ${scheduleCard('Lunch', h.lunch_start, h.lunch_end, meal === 'lunch')}
-        ${scheduleCard('Espresso Bar &amp; Bakery', h.espresso_open, h.espresso_close, espressoServing())}
+        ${scheduleCard('Espresso Bar &amp; Bakery', h.espresso_open, h.espresso_close, espressoServing(now))}
       </dl>`;
     updateStatusTime();
   }
