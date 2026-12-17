@@ -1014,7 +1014,9 @@
     if (settings.nutrition_advisory) {
       $('#nutrition-advisory span').textContent = settings.nutrition_advisory;
     }
-    const updated = new Date(state.menu.last_updated);
+    // Only accept a date string: new Date(null) or new Date(0) would show 1970.
+    const raw = state.menu.last_updated;
+    const updated = new Date(typeof raw === 'string' ? raw : NaN);
     $('#last-updated').textContent = Number.isNaN(updated.getTime())
       ? ''
       : `Menu last updated ${updated.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`;
