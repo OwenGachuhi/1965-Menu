@@ -1304,6 +1304,40 @@
       </div>`;
   }
 
+  // Rows stay in array order while the manager types; normalization sorts them
+  // on load and on publish, so rows never jump under the cursor.
+  function renderClosuresCard(hours) {
+    const today = localDateKey(new Date()); // real date, not the ?now= preview
+    const rows = hours.closures.map((c, i) => {
+      const ended = isIsoDate(c.start) && closureEnd(c) < today;
+      return `
+        <div class="rounded-lg border border-slate-200 p-3">
+          <div class="grid gap-3 sm:grid-cols-3">
+            ${field({ label: 'Reason (shown to students)', scope: 'closure', fieldName: 'label', value: c.label, s: i, attrs: 'placeholder="e.g. Winter Break"' })}
+            ${field({ label: 'First day closed', scope: 'closure', fieldName: 'start', value: c.start, s: i, type: 'date' })}
+            ${field({ label: 'Last day closed', scope: 'closure', fieldName: 'end', value: c.end, s: i, type: 'date', hint: 'Leave blank for a single day.' })}
+          </div>
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+            ${ended ? '<span class="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">Ended</span>' : '<span></span>'}
+            <button type="button" data-action="remove-closure" data-s="${i}"
+                    class="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">
+              ${icon('trash-2')} Remove
+            </button>
+          </div>
+        </div>`;
+    });
+    return `
+      <section class="${cardCls}" aria-labelledby="m-closures">
+        <h3 id="m-closures" class="flex items-center gap-2 text-base font-bold">${icon('calendar-x')} Closed Dates &amp; Breaks</h3>
+        <p class="mt-1 text-xs text-slate-500">Holidays and breaks when the whole cafeteria is closed. Students see <strong>Closed Today</strong> with the reason, and when you reopen.</p>
+        <div class="mt-3 space-y-3">${rows.join('')}</div>
+        <button type="button" data-action="add-closure"
+                class="mt-3 inline-flex items-center gap-1 rounded-lg border-2 border-dashed border-emerald-700 px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50">
+          ${icon('plus')} Add closed date
+        </button>
+      </section>`;
+  }
+
   function renderSettingsPanel() {
     const { hours, settings } = state.menu;
     const weightStations = state.menu.stations
@@ -1314,7 +1348,21 @@
       <div class="space-y-4">
         <section class="${cardCls}" aria-labelledby="m-hours">
           <h3 id="m-hours" class="flex items-center gap-2 text-base font-bold">${icon('clock')} Cafeteria Operating Hours</h3>
-          <p class="mt-1 text-xs text-slate-500">Main stations show as open from the start of breakfast to the end of lunch.</p>
+          <p class="mt-1 text-xs text-slate-500">On open days, main stations show as open from the start of breakfast to the end of lunch. On other days the site shows <strong>Closed Today</strong>.</p>
+          <fieldset class="mt-3">
+            <legend class="text-sm font-bold">Open days</legend>
+            <div class="mt-1 flex flex-wrap gap-x-4 gap-y-2">
+              ${WEEK_ORDER.map((d, i) => {
+                const name = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i];
+                const checked = Array.isArray(hours.open_days) && hours.open_days.includes(d);
+                return `
+                  <label class="flex items-center gap-2 text-sm">
+                    <input type="checkbox" data-scope="open_days" value="${d}" class="h-4 w-4 accent-emerald-700" ${checked ? 'checked' : ''} />
+                    <span aria-hidden="true">${name.slice(0, 3)}</span><span class="sr-only">${name}</span>
+                  </label>`;
+              }).join('')}
+            </div>
+          </fieldset>
           ${[
             ['Breakfast', 'breakfast_start', 'breakfast_end'],
             ['Lunch', 'lunch_start', 'lunch_end'],
@@ -1330,6 +1378,8 @@
               </fieldset>`)
             .join('')}
         </section>
+
+        ${renderClosuresCard(hours)}
 
         ${weightStations
           .map(({ st, s }) => `
@@ -1646,6 +1696,10 @@
       menu.announcements[el.dataset.s][fieldName] = value;
     } else if (scope === 'hours') {
       menu.hours[fieldName] = value;
+    } else if (scope === 'open_days') {
+      menu.hours.open_days = $$('[data-scope="open_days"]').filter((box) => box.checked).map((box) => box.value);
+    } else if (scope === 'closure') {
+      menu.hours.closures[el.dataset.s][fieldName] = value;
     }
     markChanged();
   }
@@ -1758,6 +1812,22 @@
         markChanged();
         break;
       }
+      case 'add-closure': {
+        const closures = state.menu.hours.closures;
+        closures.push({ start: localDateKey(new Date()), label: '' });
+        renderManagerBody({ keepScroll: true });
+        $(`#f-closure-${closures.length - 1}-label`)?.focus();
+        markChanged();
+        break;
+      }
+      case 'remove-closure': {
+        const c = state.menu.hours.closures[s];
+        if (!window.confirm(`Remove the "${c.label || c.start || 'untitled'}" closed date?`)) return;
+        state.menu.hours.closures.splice(s, 1);
+        renderManagerBody({ keepScroll: true });
+        markChanged();
+        break;
+      }
       case 'forget-token': {
         state.gh.token = '';
         state.gh.remember = false;
@@ -1790,6 +1860,15 @@
       if (t.breakfast_end > t.lunch_start) errors.push('Breakfast must end before (or when) lunch starts.');
       if (t.lunch_end > t.espresso_close) errors.push('The Espresso Bar must close at or after the end of lunch.');
     }
+    if (Array.isArray(h.open_days) && !h.open_days.some((d) => WEEK_ORDER.includes(d))) {
+      errors.push('Select at least one open day.');
+    }
+    (Array.isArray(h.closures) ? h.closures : []).forEach((c) => {
+      const name = String(c.label ?? '').trim() || c.start || 'A closed date';
+      if (!isIsoDate(c.start)) errors.push(`${name}: choose the first day closed.`);
+      else if (c.end && !isIsoDate(c.end)) errors.push(`${name}: the last day closed is not a valid date.`);
+      else if (c.end && c.end < c.start) errors.push(`${name}: the last day closed must be on or after the first day.`);
+    });
     menu.announcements.forEach((a) => {
       if (a.visible && !a.title.trim()) errors.push('Every announcement shown on the home page needs a title.');
     });
