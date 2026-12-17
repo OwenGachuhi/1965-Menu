@@ -82,6 +82,7 @@ To publish changes, the editor needs a **GitHub Personal Access Token**. Think o
    - **Weekly Specialty Pizza flavor:** on the **Olive Branch** tab, type this week's flavor in the **Bracket text** box under Specialty Pizza. Students see it as "Specialty Pizza (your text)". Any item can have bracket text; for other items it is under **Bracket, description, allergens, tags, delete**.
    - Tap **Add item to …** to add a daily special, or **Add new section** for a new heading like "Daily Specials".
    - Open **Hours & Settings** to change the **Breakfast**, **Lunch**, and **Espresso Bar & Bakery** start/end times, the **Deli Hult rate per lb**, the **sales tax rate** used by the calculators, the cafeteria name, or the passcode.
+   - **Open days and holidays:** in **Hours & Settings**, tick the **Open days** the cafeteria opens (Mon–Fri by default). Under **Closed Dates & Breaks**, tap **Add closed date**, type a **Reason (shown to students)** such as "Winter Break", and pick the **First day closed** and, for a break longer than one day, the **Last day closed**. Students then see **Closed Today** with the reason and when you reopen. Past breaks are marked **Ended**; tap **Remove** to tidy them up. Remember to publish afterward.
 5. When you are done, tap **Publish Live to GitHub**.
 6. You will see **"Published!"**. Students see the update after GitHub Pages refreshes, usually within 1–2 minutes. They may need to refresh the page.
 
@@ -106,10 +107,12 @@ The passcode is stored in `menu.json` as a SHA-256 hash (`settings.admin_passcod
 ## How it works (for the curious)
 
 - **Schedule:** the banner at the top shows three separate times: **Breakfast** (8:00 – 11:30 AM), **Lunch** (11:30 AM – 3:00 PM), and **Espresso Bar & Bakery** (2:00 – 6:00 PM). The one being served right now is marked **Now**.
-- **Live status badge:** `app.js` compares the visitor's local time with `hours` in `menu.json` and rechecks every 30 seconds:
-  - Start of breakfast to end of lunch (8:00 AM – 3:00 PM) → green **Open Now • Full Cafeteria Menu Available**
-  - End of lunch to Espresso Bar close (3:00 PM – 6:00 PM) → amber **Afternoon Hours • Espresso Bar & Baked Goods Only**
-  - Any other time → red **Cafeteria Currently Closed • Viewing Menu**
+- **Live status badge:** `app.js` compares the visitor's local date and time with `hours` in `menu.json` and rechecks every 30 seconds. It checks the day first:
+  - A day that is not one of the `open_days`, or that falls in one of the `closures` → red **Closed Today • Viewing Menu**, or **Closed Today • Winter Break** when the closure has a reason. A line next to it says when the cafeteria reopens (for example "Reopens Monday at 8:00 AM"), and every station shows **Closed today**.
+  - On open days, the time of day decides:
+    - Start of breakfast to end of lunch (8:00 AM – 3:00 PM) → green **Open Now • Full Cafeteria Menu Available**
+    - End of lunch to Espresso Bar close (3:00 PM – 6:00 PM) → amber **Afternoon Hours • Espresso Bar & Baked Goods Only**
+    - Any other time → red **Cafeteria Currently Closed • Viewing Menu**
 - **Sold Out:** items with `"available": false` stay on the menu, greyed out (`opacity-50 grayscale`) with a red **SOLD OUT** badge. In the calculators they cannot be selected.
 - **Station colors:** each tab switches the site's color theme: All Stations and Olive Branch are green, Mac's Shack blue, Deli Hult yellow, Broad Grill red, Salad Bar teal, and Bakery & Espresso Bar pink. Managers can change a station's color in the dashboard (station tab → **Color theme**). Status colors (green "Open Now", "Serving now", red "SOLD OUT") stay the same on every tab so they keep their meaning.
 - **Announcements:** shown at the top of the All Stations home page (for example the Take Home Turkey Dinner). Managers edit them in the dashboard's **Announcements** tab: title, subtitle, a list (one item per line), highlight badges, and a closing line. Uncheck **Show on home page** to hide one without deleting it.
@@ -126,6 +129,9 @@ settings   cafeteria_name, admin_passcode_sha256, nutrition_advisory,
            sales_tax_percent (e.g. 6.25), sales_tax_label
 hours      breakfast_start, breakfast_end, lunch_start, lunch_end, espresso_open, espresso_close
            ("HH:MM", 24-hour)
+           open_days[] ("mon" … "sun"; every day when missing, Mon–Fri when empty)
+           closures[] { start, end (optional, inclusive), label } — dates as "YYYY-MM-DD",
+           calendar days in the visitor's local time; leave out end for a single day
 announcements[] id, visible, title, subtitle, items_title, items[], highlights[], closing
 stations[] id, name, tagline, icon (Lucide name),
            hours_group ("main" = breakfast to end of lunch, "lunch", or "espresso"),
@@ -149,6 +155,8 @@ python3 -m http.server 8000
 ```
 
 Then open `http://localhost:8000`.
+
+To see how the page looks on another day or time, add `?now=` with a local date and time, for example `http://localhost:8000/?now=2026-12-25T12:00`. The time next to the badge then says **(preview)**. This works on the live site too, so you can check a holiday before it happens.
 
 ---
 
