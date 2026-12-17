@@ -11,7 +11,7 @@ Fixture: temporarily add `{ "start": "2026-12-24", "end": "2027-01-04", "label":
 | 2026-12-16T10:00 | Mon–Fri | Open Now | Breakfast "Now" |
 | 2026-12-16T16:00 | Mon–Fri | Afternoon Hours | Espresso "Now" |
 | 2026-12-16T20:00 | Mon–Fri | Currently Closed (time) | Optional "Opens tomorrow" (phase 5) |
-| 2026-12-17T10:00 | Mon–Fri | Closed today | "Staff Day", reopens Friday |
+| 2026-12-17T10:00 | Mon–Fri | Closed today | "Staff Day", "Reopens tomorrow" (today closed, tomorrow open) |
 | 2026-12-19T10:00 | Mon–Fri | Closed today | No label, reopens Monday |
 | 2026-12-19T10:00 | missing | Open Now | Backward compatibility |
 | 2026-12-24T10:00 | Mon–Fri | Closed today | "Winter Break" (first day) |
@@ -19,6 +19,12 @@ Fixture: temporarily add `{ "start": "2026-12-24", "end": "2027-01-04", "label":
 | 2027-01-05T10:00 | Mon–Fri | Open Now | Day after the range |
 | 2026-12-28T10:00 | Mon–Fri | Closed today | Reopens Tue, Jan 5 (date shown) |
 | any | `[]` (file edit) | Closed today | No "Reopens", no hang. Dashboard blocks publish |
-| 2026-12-16T23:59 → let 30 s tick | Mon–Fri | — | `timeKey` includes the date (check by calling the function with a fixed date) |
+| 2026-12-18T23:59, wait ~90 s | Mon–Fri | Currently Closed → Closed today | Midnight rollover re-renders without reload (clock runs from phase 1) |
+| 2026-12-23T22:30 | Mon–Fri | Currently Closed (time) | Evening before a closure: still today's date, not tomorrow's (UTC off-by-one guard) |
+| 2027-06-01T10:00, extra closure 2027-05-15 → 2027-08-31 | Mon–Fri | Closed today | Long break: "Reopens Wednesday, Sep 1" (beyond 60 days) |
+| 2027-03-13T10:00 | Mon–Fri | Closed today | DST weekend: reopens Monday |
+| any, dashboard open, closure being typed | Mon–Fri | No errors | Empty start or end mid-edit does not throw |
+
+Run the whole matrix once with the computer's time zone set to a UTC− zone (for example America/Los_Angeles) and once to a UTC+ zone (for example Asia/Tokyo). The results must be identical, because everything is local.
 
 Also check on every closed-day row: the station pills say "Closed today", no schedule card says "Now", there are no console errors, and the badge contrast is fine on at least two themes.

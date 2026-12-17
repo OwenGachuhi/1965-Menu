@@ -45,8 +45,21 @@ Fix: `menu.json` says which days of the week the cafeteria opens and which dates
 **Backward compatibility**
 - If `open_days` is missing or not an array, it defaults to all seven days, which is today's behavior. A `menu.json` without the new fields behaves exactly as it does now.
 - If `closures` is missing, it defaults to `[]`. A closure without a valid `start` date is dropped during normalization. A malformed `end`, or an `end` before `start`, is treated as a single day. Normalization never throws.
-- `schema_version` stays `1`: the change only adds optional fields. An older cached `app.js` that reads a new `menu.json` ignores the new keys and keeps its time-only behavior.
+- `schema_version` stays `1`: the change only adds optional fields. An older cached `app.js` that reads a new `menu.json` ignores the new keys and keeps its time-only behavior. Its dashboard also keeps them on publish (`normalizeMenu` merges unknown `hours` keys with `Object.assign` and `buildOutput` deep-copies), so an old tab cannot wipe the closures.
+- Because normalization fills the defaults before `state.published` is taken, a file without the new fields does not show as "unpublished changes" on load. Publishing it from the new dashboard writes `open_days` with all seven days, which is the same behavior made explicit.
+- No hours configured: `hours` missing entirely still gets the existing time defaults plus all seven open days and no closures, so the page behaves as today.
 - The shipped `menu.json` sets `open_days` to Mon–Fri (the user confirmed on 2026-12-16 that the cafeteria is closed on weekends) and `closures` to `[]`. Holiday and break dates are not known yet: the manager adds them in the dashboard. Agents must not invent holiday dates.
+
+## Date handling rules (all phases)
+
+Getting local dates wrong is the easiest way to reintroduce this bug, so every phase follows these rules:
+
+- **Never parse a date-only string with `new Date('YYYY-MM-DD')` or `Date.parse`.** The spec reads date-only strings as **UTC** midnight, so in US time zones `getDate()` returns the day before. Parse with a regex into numbers and build `new Date(y, m - 1, d)` (local). A date is valid only if the built date's `getFullYear/getMonth/getDate` equal the parsed numbers (this rejects `2026-02-30`).
+- **Never format with `toISOString()`** for a calendar day: it is the UTC date and is off by one in the evening. Use `localDateKey(date)` (local `getFullYear/getMonth/getDate`, zero-padded).
+- **Step days with `setDate(getDate() + 1)`** on a copy, never by adding `86_400_000` ms: DST days are 23 or 25 hours long.
+- Compare days as `YYYY-MM-DD` strings (fixed width, so string order is date order).
+- Anything a manager can type (closure `start`, `end`, `label`) may be half-finished while the dashboard is open, because `markChanged()` re-renders the student page from un-normalized `state.menu`. Day-status code must skip a closure whose `start` is not a valid date and treat an empty or invalid `end` as `start` (`end || start`, **not** `end ?? start`: an empty date input gives `''`).
+- Closure labels are manager-entered text rendered through `innerHTML`: always pass them through `esc()`.
 
 ## Constraints and alternatives
 

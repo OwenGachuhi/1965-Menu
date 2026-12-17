@@ -8,8 +8,8 @@ On a closed day, tell students when the cafeteria opens next ("Reopens Monday, J
 
 ## Changes
 
-- `app.js`: add the pure function `nextOpenDate(fromDate, hours)`. It steps forward one day at a time using `dayStatus` and stops after a fixed limit (about 60 days, so a long break or an empty `open_days` can never loop forever). It returns `null` if no open day is found within the limit.
-- `renderStatusBanner`: on a closed day, show "Reopens {weekday, Mon D} at {breakfast_start}" next to the reason, or nothing when the result is `null`. Show the date only when it is more than six days away, otherwise "Reopens Monday" is enough. Use `toLocaleDateString` with the visitor's locale, as the time display already does.
+- `app.js`: add the pure function `nextOpenDate(fromDate, hours)`. It starts from the **day after** `fromDate`, on a copy set to local noon (`new Date(y, m, d + 1, 12)`, so DST shifts can never move it across midnight), and steps with `setDate(getDate() + 1)`, never by adding milliseconds. It checks each day with `dayStatus` and stops after 400 days (a summer closure can run three months, so a 60-day cap would wrongly hide the line; 400 iterations is trivial, and an empty `open_days` still ends). It returns `null` if no open day is found.
+- `renderStatusBanner`: on a closed day, show "Reopens tomorrow at 8:00 AM" when the next open day is tomorrow, "Reopens Monday at 8:00 AM" within six days, and "Reopens Monday, Jan 5 at 8:00 AM" when further away; nothing when the result is `null`. The time is the earliest of `breakfast_start` and `espresso_open` formatted with `fmtTime`. Use `toLocaleDateString` with the visitor's locale, as the time display already does. "Tomorrow" is decided by comparing `localDateKey`s, not by subtracting timestamps.
 - Optional, decide while implementing: after hours on an open day, the regular `closed` state could also say "Opens tomorrow at 8:00 AM" or "Reopens Monday…". It is the same function, so it costs little, but leave it out if it clutters the banner.
 
 ## Data structures
@@ -19,4 +19,5 @@ On a closed day, tell students when the cafeteria opens next ("Reopens Monday, J
 ## Verification
 
 - Static: `node --check app.js`.
-- Runtime with `?now=`: Saturday → Monday. Friday after a closure ending Monday → Tuesday. Inside a two-week break → the date shown. `open_days: []` loaded directly in `menu.json` → no "Reopens" line and no hang.
+- Runtime with `?now=`: Thursday Staff Day → "Reopens tomorrow". Saturday → Monday. Friday after a closure ending Monday → Tuesday. Inside a two-week break → the date shown. A temporary closure from 2027-05-15 to 2027-08-31 at `?now=2027-06-01T10:00` → "Reopens Wednesday, Sep 1". `open_days: []` loaded directly in `menu.json` → no "Reopens" line and no hang.
+- Across DST: `?now=2027-03-13T10:00` (Saturday before US spring-forward) → "Reopens Monday", not Sunday or Tuesday.
