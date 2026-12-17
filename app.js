@@ -156,6 +156,47 @@
     return `${h12}:${String(min).padStart(2, '0')} ${h24 < 12 ? 'AM' : 'PM'}`;
   }
 
+  // Calendar days are local "YYYY-MM-DD" strings. Never use new Date('YYYY-MM-DD')
+  // (that is UTC midnight, the day before in US time zones) or toISOString().
+  function parseIsoDate(str) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof str === 'string' ? str : '');
+    if (!m) return null;
+    const [y, mo, d] = m.slice(1).map(Number);
+    const date = new Date(y, mo - 1, d);
+    return date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d ? date : null;
+  }
+  const isIsoDate = (str) => parseIsoDate(str) !== null;
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const localDateKey = (date) => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+
+  // Weekday codes, indexed by Date#getDay().
+  const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  const WEEK_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+  const FALLBACK_OPEN_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
+
+  // Missing open_days (an older menu.json) means every day, as before the field
+  // existed. A list that is empty after cleaning is a broken edit, so use Mon–Fri.
+  function openDaysOf(hours) {
+    const list = hours && hours.open_days;
+    if (!Array.isArray(list)) return [...WEEK_ORDER];
+    const codes = list.map((v) => String(v).toLowerCase());
+    const days = WEEK_ORDER.filter((d) => codes.includes(d));
+    return days.length ? days : [...FALLBACK_OPEN_DAYS];
+  }
+
+  // Last day of a closure: `end` when it is a valid date on or after `start`, else `start`.
+  const closureEnd = (c) => (isIsoDate(c.end) && c.end >= c.start ? c.end : c.start);
+
+  function normalizeClosures(list) {
+    return (Array.isArray(list) ? list : [])
+      .filter((c) => c && typeof c === 'object' && isIsoDate(c.start))
+      .map((c) => {
+        const end = closureEnd(c);
+        return { start: c.start, ...(end !== c.start ? { end } : {}), label: String(c.label ?? '').trim() };
+      })
+      .sort((a, b) => a.start.localeCompare(b.start));
+  }
+
   const uid = (prefix) =>
     `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -223,7 +264,9 @@
       },
       hours,
     );
-    menu.stations = (Array.isArray(menu.stations) ? menu.stations : []).map((st) => ({
+    menu.hours.open_days = openDaysOf(menu.hours);
+    menu.hours.closures = normalizeClosures(menu.hours.closures);
+    menu.stations =(Array.isArray(menu.stations) ? menu.stations : []).map((st) => ({
       ...st,
       id: String(st.id || uid('station')),
       name: String(st.name ?? ''),
@@ -1705,6 +1748,8 @@
   function buildOutput() {
     const out = JSON.parse(JSON.stringify(state.menu));
     out.last_updated = new Date().toISOString();
+    out.hours.open_days = openDaysOf(out.hours);
+    out.hours.closures = normalizeClosures(out.hours.closures);
     out.stations.forEach((st) => {
       if (isNum(st.price_per_lb)) st.price_per_lb = Math.round(st.price_per_lb * 100) / 100;
       st.sections.forEach((sec) =>

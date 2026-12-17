@@ -14,7 +14,15 @@
     "lunch_start": "11:30",
     "lunch_end": "15:00",
     "espresso_open": "14:00",
-    "espresso_close": "18:00"
+    "espresso_close": "18:00",
+    "open_days": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "closures": []
   },
   "announcements": [
     {
