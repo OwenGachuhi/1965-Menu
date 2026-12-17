@@ -380,7 +380,17 @@
   }
 
   // "Reopens tomorrow at 8:00 AM", "Reopens Monday at …", or "Reopens Monday, Jan 5 at …".
+  // When the cafeteria next opens, for the line next to a closed badge.
+  // Closed day: "Reopens tomorrow / Monday / Monday, Jan 5 at 8:00 AM".
+  // After hours on an open day: "Opens today at 8:00 AM" before opening,
+  // otherwise "Opens tomorrow at …" (or the next open day, e.g. Friday night → Monday).
   function reopensText(now, hours) {
+    const first = [hours.breakfast_start, hours.espresso_open]
+      .filter((t) => !Number.isNaN(toMinutes(t)))
+      .sort((a, b) => toMinutes(a) - toMinutes(b))[0];
+    const at = first ? ` at ${fmtTime(first)}` : '';
+    const closedDay = !dayStatus(now, hours).open;
+    if (!closedDay && first && nowMinutes(now) < toMinutes(first)) return `Opens today${at}`;
     const next = nextOpenDate(now, hours);
     if (!next) return '';
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
@@ -388,10 +398,7 @@
     const when = daysAway === 1
       ? 'tomorrow'
       : next.toLocaleDateString([], daysAway <= 6 ? { weekday: 'long' } : { weekday: 'long', month: 'short', day: 'numeric' });
-    const first = [hours.breakfast_start, hours.espresso_open]
-      .filter((t) => !Number.isNaN(toMinutes(t)))
-      .sort((a, b) => toMinutes(a) - toMinutes(b))[0];
-    return `Reopens ${when}${first ? ` at ${fmtTime(first)}` : ''}`;
+    return `${closedDay ? 'Reopens' : 'Opens'} ${when}${at}`;
   }
 
   const openToday = (now) => dayStatus(now, state.menu.hours).open;
@@ -454,7 +461,7 @@
     const day = dayStatus(now, h);
     // A closure's label (e.g. "Winter Break") replaces "Viewing Menu" so students see why.
     const label = !day.open && day.label ? `Closed Today • ${day.label}` : s.label;
-    const reopens = day.open ? '' : reopensText(now, h);
+    const reopens = status === 'closed' || status === 'closed_today' ? reopensText(now, h) : '';
     state.lastStatus = timeKey(now);
     $('#status-banner').innerHTML = `
       <h2 id="hours-heading" class="sr-only">Operating hours and live status</h2>

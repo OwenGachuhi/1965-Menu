@@ -112,7 +112,7 @@ The passcode is stored in `menu.json` as a SHA-256 hash (`settings.admin_passcod
   - On open days, the time of day decides:
     - Start of breakfast to end of lunch (8:00 AM – 3:00 PM) → green **Open Now • Full Cafeteria Menu Available**
     - End of lunch to Espresso Bar close (3:00 PM – 6:00 PM) → amber **Afternoon Hours • Espresso Bar & Baked Goods Only**
-    - Any other time → red **Cafeteria Currently Closed • Viewing Menu**
+    - Any other time → red **Cafeteria Currently Closed • Viewing Menu**, with a line saying when it opens next (for example "Opens today at 8:00 AM" early in the morning, or "Opens Monday at 8:00 AM" on a Friday evening)
 - **Sold Out:** items with `"available": false` stay on the menu, greyed out (`opacity-50 grayscale`) with a red **SOLD OUT** badge. In the calculators they cannot be selected.
 - **Station colors:** each tab switches the site's color theme: All Stations and Olive Branch are green, Mac's Shack blue, Deli Hult yellow, Broad Grill red, Salad Bar teal, and Bakery & Espresso Bar pink. Managers can change a station's color in the dashboard (station tab → **Color theme**). Status colors (green "Open Now", "Serving now", red "SOLD OUT") stay the same on every tab so they keep their meaning.
 - **Announcements:** shown at the top of the All Stations home page (for example the Take Home Turkey Dinner). Managers edit them in the dashboard's **Announcements** tab: title, subtitle, a list (one item per line), highlight badges, and a closing line. Uncheck **Show on home page** to hide one without deleting it.
