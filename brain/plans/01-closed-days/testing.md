@@ -18,7 +18,8 @@ Fixture: temporarily add `{ "start": "2026-12-24", "end": "2027-01-04", "label":
 | 2027-01-04T10:00 | Mon–Fri | Closed today | Last day, inclusive |
 | 2027-01-05T10:00 | Mon–Fri | Open Now | Day after the range |
 | 2026-12-28T10:00 | Mon–Fri | Closed today | Reopens Tue, Jan 5 (date shown) |
-| any | `[]` (file edit) | Closed today | No "Reopens", no hang. Dashboard blocks publish |
+| 2026-12-19T10:00 | `[]` (file edit) | Closed today | "Reopens Monday" (falls back to the following weekday), no hang. Dashboard blocks publish |
+| 2026-12-16T10:00 | `[]` (file edit) | Closed today | "Reopens tomorrow" (following weekday) |
 | 2026-12-18T23:59, wait ~90 s | Mon–Fri | Currently Closed → Closed today | Midnight rollover re-renders without reload (clock runs from phase 1) |
 | 2026-12-23T22:30 | Mon–Fri | Currently Closed (time) | Evening before a closure: still today's date, not tomorrow's (UTC off-by-one guard) |
 | 2027-06-01T10:00, extra closure 2027-05-15 → 2027-08-31 | Mon–Fri | Closed today | Long break: "Reopens Wednesday, Sep 1" (beyond 60 days) |
