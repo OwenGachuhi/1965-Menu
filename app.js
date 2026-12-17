@@ -368,6 +368,32 @@
     return { open: true };
   }
 
+  // The next open day after `from`, or null if none within 400 days. Steps by
+  // calendar day at local noon, so DST changes can never skip or repeat a day.
+  function nextOpenDate(from, hours) {
+    const day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1, 12);
+    for (let i = 0; i < 400; i += 1) {
+      if (dayStatus(day, hours).open) return day;
+      day.setDate(day.getDate() + 1);
+    }
+    return null;
+  }
+
+  // "Reopens tomorrow at 8:00 AM", "Reopens Monday at …", or "Reopens Monday, Jan 5 at …".
+  function reopensText(now, hours) {
+    const next = nextOpenDate(now, hours);
+    if (!next) return '';
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+    const daysAway = Math.round((next - today) / 86_400_000); // both at noon, so DST rounds away
+    const when = daysAway === 1
+      ? 'tomorrow'
+      : next.toLocaleDateString([], daysAway <= 6 ? { weekday: 'long' } : { weekday: 'long', month: 'short', day: 'numeric' });
+    const first = [hours.breakfast_start, hours.espresso_open]
+      .filter((t) => !Number.isNaN(toMinutes(t)))
+      .sort((a, b) => toMinutes(a) - toMinutes(b))[0];
+    return `Reopens ${when}${first ? ` at ${fmtTime(first)}` : ''}`;
+  }
+
   const openToday = (now) => dayStatus(now, state.menu.hours).open;
   const nowMinutes = (now) => now.getHours() * 60 + now.getMinutes();
   const inWindow = (minutes, start, end) => minutes >= toMinutes(start) && minutes < toMinutes(end);
@@ -428,14 +454,16 @@
     const day = dayStatus(now, h);
     // A closure's label (e.g. "Winter Break") replaces "Viewing Menu" so students see why.
     const label = !day.open && day.label ? `Closed Today • ${day.label}` : s.label;
+    const reopens = day.open ? '' : reopensText(now, h);
     state.lastStatus = timeKey(now);
     $('#status-banner').innerHTML = `
       <h2 id="hours-heading" class="sr-only">Operating hours and live status</h2>
       <div class="flex flex-wrap items-center gap-3">
-        <span id="status-badge" role="status"
+        <span id="status-badge" role="status" ${reopens ? 'aria-describedby="status-reopens"' : ''}
               class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold shadow ${s.classes}">
           ${icon(s.icon)} ${esc(label)}
         </span>
+        ${reopens ? `<span id="status-reopens" class="text-sm font-semibold">${esc(reopens)}</span>` : ''}
         <span id="status-time" class="text-sm text-header-muted"></span>
       </div>
       <dl class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
